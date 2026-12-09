@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ruta y Viajes Argentina</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc;
+      --muted: #94a3b8; --primary: #38bdf8; --primary-dark: #0284c7;
+      --whatsapp: #16a34a; --mail: #d97706;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background-color: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
+    .container { max-width: 800px; margin: 0 auto; padding-bottom: 80px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+    .badge { padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+    .badge-ok { background: #166534; color: #4ade80; }
+    .badge-warn { background: #92400e; color: #fbbf24; }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 6px; font-weight: 500; }
+    input, select, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 16px; outline: none; }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 8px; border: none; font-weight: bold; font-size: 0.95rem; color: white; cursor: pointer; transition: opacity 0.2s; min-height: 48px; }
+    .btn:hover { opacity: 0.9; }
+    .btn-wa { background: var(--whatsapp); flex: 1; }
+    .btn-mail { background: var(--mail); flex: 1; }
+    .btn-sec { background: #334155; color: white; }
+    .btn-full { width: 100%; margin-top: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 20px; }
+    .place-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .place-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 6px; color: white; }
+    .place-address { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+    .place-rating { font-size: 0.85rem; color: #fbbf24; font-weight: bold; margin-bottom: 12px; }
+    .place-actions { display: flex; gap: 10px; margin-top: auto; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip { background: #0f172a; border: 1px solid var(--border); color: var(--primary); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; user-select: none; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, 1fr); padding: 8px; max-width: 800px; margin: 0 auto; }
+    .tab-btn { background: none; color: var(--muted); border: none; padding: 12px; font-weight: bold; font-size: 1rem; border-radius: 8px; cursor: pointer; }
+    .tab-btn.active { background: var(--primary-dark); color: white; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    #status { font-size: 0.9rem; color: var(--muted); margin-top: 10px; min-height: 1.25rem; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Ruta y Viajes</h1>
+    <div>
+      <span id="apiStatus" class="badge badge-warn" onclick="document.getElementById('apiBox').style.display='block'">API Key</span>
+    </div>
+  </header>
+
+  <div id="apiBox" class="box" style="display:none; border-color:#f59e0b;">
+    <h3 style="margin-top:0;">Configurar API Key de Serper</h3>
+    <input type="text" id="apiInput" placeholder="Pega tu clave de serper.dev..." />
+    <button class="btn btn-wa btn-full" onclick="saveApiKey()">Guardar Key</button>
+  </div>
+
+  <div id="panelRuta" class="panel active">
+    <div class="box">
+      <h2>1. Ruta y Gastos</h2>
+      <label>Destino</label>
+      <input type="text" id="destino" placeholder="Ej: Salto" oninput="document.getElementById('ciudad').value=this.value" />
+      <div class="grid-2">
+        <div><label>Check-in</label><input type="date" id="checkIn" /></div>
+        <div><label>Check-out</label><input type="date" id="checkOut" /></div>
+      </div>
+      <label>Pasajeros</label>
+      <input type="number" id="pax" value="2" />
+      <label>Distancia ida (km)</label>
+      <input type="number" id="distancia" value="400" />
+      <button class="btn btn-wa btn-full" onclick="switchTab('panelLugares')">Continuar a Alojamientos</button>
+    </div>
+  </div>
+
+  <div id="panelLugares" class="panel">
+    <div class="box">
+      <h2>2. Alojamientos y Restaurantes</h2>
+      <label>Ciudad</label>
+      <input type="text" id="ciudad" placeholder="Ej: Salto" />
+      <div class="grid-2" style="margin-top: 12px;">
+        <button class="btn btn-sec" onclick="searchPlaces('alojamiento')">Buscar Cabañas/Hoteles</button>
+        <button class="btn btn-sec" onclick="searchPlaces('comida')">Buscar Restaurantes</button>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button class="btn btn-sec btn-full" onclick="document.getElementById('tplBox').style.display=document.getElementById('tplBox').style.display==='none'?'block':'none'">Editar Mensaje WhatsApp</button>
+      </div>
+
+      <div id="tplBox" class="box" style="display:none; margin-top:10px; background:#0f172a;">
+        <label>Plantilla WhatsApp</label>
+        <div class="chip-row">
+          <span class="chip" onclick="insertTag('{lugar}')">+ {lugar}</span>
+          <span class="chip" onclick="insertTag('{pax}')">+ {pax}</span>
+          <span class="chip" onclick="insertTag('{checkIn}')">+ {checkIn}</span>
+        </div>
+        <textarea id="tplInput" rows="3"></textarea>
+        <button class="btn btn-wa btn-full" onclick="saveTemplate()">Guardar Mensaje</button>
+      </div>
+      <p id="status"></p>
+    </div>
+
+    <div id="results" class="grid-cards"></div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="tab-btn active" id="tabRuta" onclick="switchTab('panelRuta')">1. Ruta</button>
+  <button class="tab-btn" id="tabLugares" onclick="switchTab('panelLugares')">2. Lugares</button>
+</nav>
+
+<script>
+  const DEFAULT_TPL = "Hola {lugar}, los encontré en Google Maps. Consulto disponibilidad para {pax} personas desde el {checkIn}.";
+  document.getElementById('tplInput').value = localStorage.getItem('tpl_wa') || DEFAULT_TPL;
+
+  function switchTab(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id === 'panelRuta') document.getElementById('tabRuta').classList.add('active');
+    if(id === 'panelLugares') document.getElementById('tabLugares').classList.add('active');
+  }
+
+  function insertTag(tag) {
+    const el = document.getElementById('tplInput');
+    el.value += tag;
+  }
+
+  function saveTemplate() {
+    localStorage.setItem('tpl_wa', document.getElementById('tplInput').value);
+    document.getElementById('tplBox').style.display = 'none';
+    alert('Mensaje guardado.');
+  }
+
+  function saveApiKey() {
+    localStorage.setItem('serper_key', document.getElementById('apiInput').value.trim());
+    document.getElementById('apiStatus').className = 'badge badge-ok';
+    document.getElementById('apiStatus').innerText = 'API Activa';
+    document.getElementById('apiBox').style.display = 'none';
+  }
+
+  if (localStorage.getItem('serper_key')) {
+    document.getElementById('apiStatus').className = 'badge badge-ok';
+    document.getElementById('apiStatus').innerText = 'API Activa';
+  }
+
+  async function searchPlaces(tipo) {
+    const key = localStorage.getItem('serper_key');
+    if (!key) {
+      document.getElementById('apiBox').style.display = 'block';
+      return alert('Por favor, ingresa tu API Key de Serper primero.');
+    }
+    const q = document.getElementById('ciudad').value;
+    if (!q) return alert('Ingresá una ciudad.');
+
+    document.getElementById('status').innerText = 'Buscando en vivo...';
+    try {
+      const res = await fetch('https://google.serper.dev/places', {
+        method: 'POST',
+        headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: (tipo==='alojamiento'?'hoteles y cabañas en ':'restaurantes en ') + q, num: 6 })
+      });
+      const data = await res.json();
+      render(data.places || [], tipo);
+    } catch (e) {
+      document.getElementById('status').innerText = 'Error: ' + e.message;
+    }
+  }
+
+  function render(places, tipo) {
+    const container = document.getElementById('results');
+    container.innerHTML = '';
+    
+    if(places.length === 0) {
+      document.getElementById('status').innerText = 'No se encontraron resultados.';
+      return;
+    }
+    
+    document.getElementById('status').innerText = `Se encontraron ${places.length} lugares.`;
+
+    places.forEach(p => {
+      const tpl = localStorage.getItem('tpl_wa') || DEFAULT_TPL;
+      const msg = encodeURIComponent(tpl
+        .replace('{lugar}', p.title)
+        .replace('{pax}', document.getElementById('pax').value || '2')
+        .replace('{checkIn}', document.getElementById('checkIn').value || 'hoy'));
+
+      const card = document.createElement('div');
+      card.className = 'place-card';
+      let phoneBtn = p.phoneNumber ? `<a href="https://wa.me/${p.phoneNumber.replace(/\D/g,'')}?text=${msg}" target="_blank" class="btn btn-wa">WhatsApp</a>` : '';
+      let webBtn = p.website ? `<a href="${p.website}" target="_blank" class="btn btn-mail">Web</a>` : '';
+
+      card.innerHTML = `
+        <div>
+          <div class="place-title">${p.title}</div>
+          <div class="place-address">${p.address || ''}</div>
+          <div class="place-rating">${p.rating ? p.rating+'★' : ''}</div>
+        </div>
+        <div class="place-actions">
+          ${phoneBtn}
+          ${webBtn}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
