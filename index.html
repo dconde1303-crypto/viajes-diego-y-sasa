@@ -171,4 +171,349 @@
 </head>
 <body>
 
-<div
+<div class="container">
+  <div class="card">
+    <div class="form-group">
+      <label for="api-key">Tu API Key de Serper</label>
+      <input type="text" id="api-key" placeholder="Pegá tu key acá...">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="provincia">1. Elegí la Provincia</label>
+        <select id="provincia" onchange="cargarLocalidadesDeProvincia()">
+          <option value="">-- Seleccionar Provincia --</option>
+          <option value="Buenos Aires">Buenos Aires</option>
+          <option value="Ciudad Autónoma de Buenos Aires">Ciudad Autónoma de Buenos Aires (CABA)</option>
+          <option value="Catamarca">Catamarca</option>
+          <option value="Chaco">Chaco</option>
+          <option value="Chubut">Chubut</option>
+          <option value="Córdoba">Córdoba</option>
+          <option value="Corrientes">Corrientes</option>
+          <option value="Entre Ríos">Entre Ríos</option>
+          <option value="Formosa">Formosa</option>
+          <option value="Jujuy">Jujuy</option>
+          <option value="La Pampa">La Pampa</option>
+          <option value="La Rioja">La Rioja</option>
+          <option value="Mendoza">Mendoza</option>
+          <option value="Misiones">Misiones</option>
+          <option value="Neuquén">Neuquén</option>
+          <option value="Río Negro">Río Negro</option>
+          <option value="Salta">Salta</option>
+          <option value="San Juan">San Juan</option>
+          <option value="San Luis">San Luis</option>
+          <option value="Santa Cruz">Santa Cruz</option>
+          <option value="Santa Fe">Santa Fe</option>
+          <option value="Santiago del Estero">Santiago del Estero</option>
+          <option value="Tierra del Fuego">Tierra del Fuego</option>
+          <option value="Tucumán">Tucumán</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="localidad">2. Elegí la Localidad / Ciudad</label>
+        <select id="localidad">
+          <option value="">-- Primero elegí una provincia --</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="localidad-manual">O escribí otra localidad / paraje a mano (opcional)</label>
+      <input type="text" id="localidad-manual" placeholder="Ej: Villa Traful, Nono, Los Reartes...">
+    </div>
+
+    <div class="grid-main">
+      <div class="form-group">
+        <label for="rubro-select">3. ¿Qué buscás?</label>
+        <select id="rubro-select">
+          <option value="cabañas" selected>Cabañas</option>
+          <option value="hoteles">Hoteles</option>
+          <option value="camping">Camping</option>
+          <option value="restaurantes">Restaurantes</option>
+          <option value="hosterías">Hosterías / Posadas</option>
+          <option value="estancias">Estancias / Turismo Rural</option>
+          <option value="lugares turísticos">Puntos de interés / Paseos</option>
+          <option value="otro">Otro (escribir al lado)...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="rubro-custom">Texto libre (opcional)</label>
+        <input type="text" id="rubro-custom" placeholder="Ej: parrilla, apart hotel...">
+      </div>
+
+      <div class="form-group">
+        <label for="paginas">Cantidad</label>
+        <select id="paginas">
+          <option value="1">~10 lugares</option>
+          <option value="2" selected>~20 lugares</option>
+          <option value="3">~30 lugares</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="button" id="btn-buscar" onclick="ejecutarBusqueda()">Buscar Lugares</button>
+    <div id="status" class="status">Elegí Provincia, Localidad y Rubro, y tocá Buscar Lugares.</div>
+  </div>
+
+  <div id="resultado"></div>
+</div>
+
+<script>
+  const LOCALIDADES_POR_PROVINCIA = {
+    "Buenos Aires": ["General Belgrano", "Luján", "Tandil", "Sierra de la Ventana", "Villa Ventana", "Chascomús", "San Antonio de Areco", "Mar del Plata", "Villa Gesell", "Mar de las Pampas", "Pinamar", "Cariló", "Tigre", "San Pedro", "Lobos", "Navarro", "Monte", "Junín", "Pergamino", "Necochea", "Miramar"],
+    "Ciudad Autónoma de Buenos Aires": ["Palermo", "Recoleta", "Belgrano", "San Telmo", "Puerto Madero", "Microcentro", "Caballito", "Villa Crespo"],
+    "Catamarca": ["San Fernando del Valle de Catamarca", "Fiambalá", "Tinogasta", "Belén", "Santa María", "Antofagasta de la Sierra", "Las Juntas", "El Rodeo"],
+    "Chaco": ["Resistencia", "Presidencia Roque Sáenz Peña", "Charata", "Villa Ángela", "Castelli"],
+    "Chubut": ["Puerto Madryn", "Esquel", "Comodoro Rivadavia", "Trelew", "Rawson", "Lago Puelo", "El Hoyo", "Trevelin", "Sarmiento"],
+    "Córdoba": ["Cruz del Eje", "Villa General Belgrano", "Santa Rosa de Calamuchita", "Villa Carlos Paz", "Mina Clavero", "Nono", "Villa Cura Brochero", "La Cumbrecita", "Capilla del Monte", "La Falda", "Cosquín", "Villa Giardino", "La Cumbre", "Alta Gracia", "San Marcos Sierras", "Miramar de Ansenuza", "Río Cuarto", "Córdoba", "Jesús María", "Villa María"],
+    "Corrientes": ["Corrientes", "Goya", "Paso de los Libres", "Curuzú Cuatiá", "Mercedes", "Bella Vista", "Ituzaingó", "Esquina"],
+    "Entre Ríos": ["Paraná", "Concordia", "Gualeguaychú", "Concepción del Uruguay", "Colón", "Federación", "Victoria", "Gualeguay", "Villa Elisa", "Rosario del Tala"],
+    "Formosa": ["Formosa", "Clorinda", "El Colorado", "Las Lomitas"],
+    "Jujuy": ["San Salvador de Jujuy", "Tilcara", "Purmamarca", "Humahuaca", "Libertador General San Martín", "La Quiaca", "Maimará", "San Pedro"],
+    "La Pampa": ["Santa Rosa", "General Pico", "Toay", "Eduardo Castex", "Realicó", "General Acha", "Ataliva Roca"],
+    "La Rioja": ["La Rioja", "Chilecito", "Villa Unión", "Aimogasta", "Chepes", "Famatina"],
+    "Mendoza": ["Mendoza", "San Rafael", "Potrerillos", "Malargüe", "Uspallata", "Tunuyán", "Tupungato", "Luján de Cuyo", "Chacras de Coria", "San Martín", "General Alvear"],
+    "Misiones": ["Posadas", "Puerto Iguazú", "Oberá", "Eldorado", "El Soberbio", "San Ignacio", "Aristóbulo del Valle", "Puerto Rico"],
+    "Neuquén": ["Neuquén", "San Martín de los Andes", "Villa La Angostura", "Junín de los Andes", "Villa Pehuenia", "Caviahue", "Copahue", "Zapala", "Chos Malal", "Aluminé"],
+    "Río Negro": ["San Carlos de Bariloche", "El Bolsón", "Las Grutas", "Viedma", "General Roca", "Cipolletti", "Dina Huapi", "Playas Doradas"],
+    "Salta": ["Salta", "Cafayate", "Cachi", "San Lorenzo", "Iruya", "Coronel Moldes", "Tartagal", "Orán", "Metán", "Rosario de la Frontera"],
+    "San Juan": ["San Juan", "Calingasta", "Barreal", "Valle Fértil", "San Agustín de Valle Fértil", "Rodeo", "Jáchal", "Pocito"],
+    "San Luis": ["San Luis", "Merlo", "Potrero de los Funes", "El Trapiche", "Carpintería", "Los Molles", "Cortaderas", "Santa Rosa de Conlara", "Juana Koslay", "Villa Mercedes"],
+    "Santa Cruz": ["Río Gallegos", "El Calafate", "El Chaltén", "Puerto Deseado", "Perito Moreno", "Pico Truncado", "Las Heras"],
+    "Santa Fe": ["Rosario", "Santa Fe", "Rafaela", "Venado Tuerto", "Reconquista", "San Lorenzo", "Villa Constitución", "Casilda", "Esperanza"],
+    "Santiago del Estero": ["Santiago del Estero", "Termas de Río Hondo", "La Banda", "Frías", "Añatuya"],
+    "Tierra del Fuego": ["Ushuaia", "Río Grande", "Tolhuin"],
+    "Tucumán": ["San Miguel de Tucumán", "Tafí del Valle", "Yerba Buena", "Concepción", "Monteros", "Aguilares", "San Pedro de Colalao"]
+  };
+
+  window.addEventListener("DOMContentLoaded", function () {
+    try {
+      const savedKey = localStorage.getItem("serper_api_key");
+      if (savedKey) {
+        document.getElementById("api-key").value = savedKey;
+      }
+    } catch (e) {}
+  });
+
+  function cargarLocalidadesDeProvincia() {
+    const provincia = document.getElementById("provincia").value;
+    const selectLoc = document.getElementById("localidad");
+    const status = document.getElementById("status");
+
+    selectLoc.innerHTML = "";
+
+    if (!provincia) {
+      selectLoc.innerHTML = '<option value="">-- Primero elegí una provincia --</option>';
+      return;
+    }
+
+    const listaLocalidades = [...(LOCALIDADES_POR_PROVINCIA[provincia] || [])];
+    listaLocalidades.sort((a, b) => a.localeCompare(b, "es"));
+
+    const optTodas = document.createElement("option");
+    optTodas.value = "";
+    optTodas.textContent = "-- Toda la provincia (" + provincia + ") --";
+    selectLoc.appendChild(optTodas);
+
+    listaLocalidades.forEach(function (nombreLoc) {
+      const opt = document.createElement("option");
+      opt.value = nombreLoc;
+      opt.textContent = nombreLoc;
+      selectLoc.appendChild(opt);
+    });
+
+    status.textContent = "Se cargaron " + listaLocalidades.length + " localidades en " + provincia + ". Elegí una y tocá Buscar.";
+  }
+
+  function formatearWhatsapp(telefonoRaw, nombre) {
+    if (!telefonoRaw) return "";
+    let digitos = String(telefonoRaw).replace(/\D/g, "");
+    if (digitos.length < 7) return "";
+
+    if (digitos.startsWith("549")) {
+      // correcto
+    } else if (digitos.startsWith("54")) {
+      const resto = digitos.slice(2).replace(/^0+/, "");
+      digitos = resto.startsWith("9") ? "54" + resto : "549" + resto;
+    } else {
+      digitos = "549" + digitos.replace(/^0+/, "");
+    }
+
+    const texto = encodeURIComponent('Hola, vi "' + nombre + '" y quería consultar disponibilidad y tarifas.');
+    return '<a class="btn-wsp" href="https://wa.me/' + digitos + '?text=' + texto + '" target="_blank" rel="noopener">WhatsApp (' + telefonoRaw + ')</a>';
+  }
+
+  function renderEstrellas(rating, count) {
+    if (!rating) return "";
+    const num = Math.round(Number(rating));
+    const llenas = Math.min(5, Math.max(0, num));
+    const estrellas = "★".repeat(llenas) + "☆".repeat(5 - llenas);
+    const reseñas = count ? " (" + count + ")" : "";
+    return '<span class="rating">' + estrellas + " " + rating + reseñas + "</span>";
+  }
+
+  async function pedirPaginaPlaces(key, query, page) {
+    const payload = { q: query, gl: "ar", hl: "es" };
+    if (page > 1) {
+      payload.page = page;
+    }
+
+    const res = await fetch("https://google.serper.dev/places", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const textoRespuesta = await res.text();
+    if (!res.ok) {
+      throw new Error("HTTP " + res.status + ": " + textoRespuesta);
+    }
+
+    const data = JSON.parse(textoRespuesta);
+    return Array.isArray(data.places) ? data.places : [];
+  }
+
+  async function ejecutarBusqueda() {
+    const key = document.getElementById("api-key").value.trim();
+    const provincia = document.getElementById("provincia").value.trim();
+    const localidadSelect = document.getElementById("localidad").value.trim();
+    const localidadManual = document.getElementById("localidad-manual").value.trim();
+    const localidad = localidadManual || localidadSelect;
+    const rubroSelect = document.getElementById("rubro-select").value;
+    const rubroCustom = document.getElementById("rubro-custom").value.trim();
+    const totalPaginas = parseInt(document.getElementById("paginas").value, 10) || 2;
+    const status = document.getElementById("status");
+    const contenedor = document.getElementById("resultado");
+
+    if (!key) {
+      status.textContent = "Falta pegar tu API Key de Serper.";
+      return;
+    }
+    if (!provincia && !localidad) {
+      status.textContent = "Elegí una Provincia o escribí una localidad.";
+      return;
+    }
+
+    const rubro = rubroCustom || (rubroSelect !== "otro" ? rubroSelect : "alojamientos");
+
+    try {
+      localStorage.setItem("serper_api_key", key);
+    } catch (e) {}
+
+    const partesUbicacion = [localidad, provincia].filter(Boolean).join(" ");
+    const consultaExacta = rubro + " " + partesUbicacion;
+
+    status.textContent = 'Buscando "' + consultaExacta + '"...';
+    contenedor.innerHTML = "";
+
+    try {
+      let todos = [];
+      const vistos = new Set();
+
+      for (let p = 1; p <= totalPaginas; p++) {
+        status.textContent = 'Buscando "' + consultaExacta + '" (página ' + p + ' de ' + totalPaginas + ')...';
+        const lote = await pedirPaginaPlaces(key, consultaExacta, p);
+        if (lote.length === 0) break;
+
+        for (const lugar of lote) {
+          const clave = (lugar.title || "") + "|" + (lugar.address || "");
+          if (!vistos.has(clave)) {
+            vistos.add(clave);
+            todos.push(lugar);
+          }
+        }
+      }
+
+      if (todos.length === 0) {
+        const resSearch = await fetch("https://google.serper.dev/search", {
+          method: "POST",
+          headers: {
+            "X-API-KEY": key,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ q: consultaExacta + " Argentina", gl: "ar", hl: "es" })
+        });
+        const dataSearch = await resSearch.json();
+        const organicos = Array.isArray(dataSearch.organic) ? dataSearch.organic : [];
+
+        if (organicos.length === 0) {
+          status.textContent = 'No se encontraron resultados para "' + consultaExacta + '".';
+          return;
+        }
+
+        status.textContent = 'Se encontraron ' + organicos.length + ' resultados web para "' + consultaExacta + '":';
+        let htmlWeb = "";
+        organicos.forEach(function (item) {
+          const nombre = item.title || "Sin nombre";
+          const snippet = item.snippet || "";
+          const link = item.link || "#";
+          const telMatch = snippet.match(/(\+?\d[\d\s().-]{7,16}\d)/);
+          const linkWsp = telMatch ? formatearWhatsapp(telMatch[1].trim(), nombre) : "";
+          const estrellasHtml = renderEstrellas(item.rating, item.ratingCount);
+
+          htmlWeb +=
+            '<div class="place-card">' +
+              '<div class="top-row">' +
+                '<span class="type">Web</span>' +
+                estrellasHtml +
+              '</div>' +
+              '<div class="name">' + nombre + '</div>' +
+              '<div class="address">' + snippet + '</div>' +
+              '<div class="actions">' +
+                linkWsp +
+                '<a class="btn-web" href="' + link + '" target="_blank" rel="noopener">Ver Sitio</a>' +
+              '</div>' +
+            '</div>';
+        });
+        contenedor.innerHTML = htmlWeb;
+        return;
+      }
+
+      status.textContent = 'Listo: ' + todos.length + ' lugares encontrados para "' + consultaExacta + '".';
+
+      let htmlFinal = "";
+      todos.forEach(function (lugar) {
+        const nombre = lugar.title || "Sin nombre";
+        const direccion = lugar.address || "Sin dirección";
+        const categoria = lugar.type || (Array.isArray(lugar.types) ? lugar.types[0] : "Lugar");
+        const telefono = lugar.phoneNumber || lugar.phone || "";
+        const web = lugar.website || "";
+        const estrellasHtml = renderEstrellas(lugar.rating, lugar.ratingCount);
+        const linkWsp = formatearWhatsapp(telefono, nombre);
+
+        const linkMapa = lugar.cid
+          ? "https://www.google.com/maps?cid=" + lugar.cid
+          : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(nombre + " " + direccion);
+
+        htmlFinal +=
+          '<div class="place-card">' +
+            '<div class="top-row">' +
+              '<span class="type">' + categoria + '</span>' +
+              estrellasHtml +
+            '</div>' +
+            '<div class="name">' + nombre + '</div>' +
+            '<div class="address">📍 ' + direccion + '</div>' +
+            (telefono ? '<div class="phone-text">📞 ' + telefono + '</div>' : '') +
+            '<div class="actions">' +
+              linkWsp +
+              (web ? '<a class="btn-web" href="' + web + '" target="_blank" rel="noopener">Sitio Web</a>' : '') +
+              '<a class="btn-map" href="' + linkMapa + '" target="_blank" rel="noopener">Ver en Mapa</a>' +
+            '</div>' +
+          '</div>';
+      });
+
+      contenedor.innerHTML = htmlFinal;
+
+    } catch (error) {
+      status.textContent = "Error: " + error.message;
+    }
+  }
+</script>
+
+</body>
+</html>
