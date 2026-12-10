@@ -130,7 +130,7 @@
       <input type="text" id="api-key" placeholder="Pegá tu key acá...">
     </div>
     <div class="form-group">
-      <label for="query">¿Qué buscás? (cabañas, hoteles, restaurantes, camping...)</label>
+      <label for="query">¿Qué buscás? (cabañas, hoteles, restaurantes...)</label>
       <input type="text" id="query" value="cabañas en Luján">
     </div>
     <button onclick="ejecutarBusqueda()">Buscar Lugares</button>
@@ -141,13 +141,21 @@
 </div>
 
 <script>
-  // Cargar API Key guardada si existe
   window.addEventListener("DOMContentLoaded", () => {
     const savedKey = localStorage.getItem("serper_api_key");
     if (savedKey) {
       document.getElementById("api-key").value = savedKey;
     }
   });
+
+  function armarWhatsapp(telefono, nombre) {
+    if (!telefono) return "";
+    const limpio = telefono.replace(/\D/g, "");
+    if (limpio.length < 7) return "";
+    const wspNum = limpio.startsWith("54") ? limpio : "549" + limpio.replace(/^0+/, "");
+    const texto = encodeURIComponent(`Hola, vi "${nombre}" y quería consultar disponibilidad y tarifas.`);
+    return `<a class="btn-wsp" href="https://wa.me/${wspNum}?text=${texto}" target="_blank">WhatsApp (${telefono})</a>`;
+  }
 
   async function ejecutarBusqueda() {
     const key = document.getElementById("api-key").value.trim();
@@ -161,65 +169,90 @@
     }
 
     localStorage.setItem("serper_api_key", key);
-    status.textContent = "Consultando API...";
+    status.textContent = "Buscando lugares...";
     contenedor.innerHTML = "";
 
     try {
-      const respuesta = await fetch("https://google.serper.dev/places", {
+      // 1. Intentar primero en Google Places (/places)
+      const resPlaces = await fetch("https://google.serper.dev/places", {
         method: "POST",
         headers: {
           "X-API-KEY": key,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          q: query,
-          gl: "ar",
-          hl: "es"
-        })
+        body: JSON.stringify({ q: query, gl: "ar", hl: "es" })
       });
 
-      if (!respuesta.ok) {
-        throw new Error("Error HTTP " + respuesta.status + " (revisá tu API Key)");
+      if (!resPlaces.ok) {
+        throw new Error("Error HTTP " + resPlaces.status + " (revisá tu API Key)");
       }
 
-      const datos = await respuesta.json();
-      const lugares = Array.isArray(datos.places) ? datos.places : [];
+      const dataPlaces = await resPlaces.json();
+      const lugares = Array.isArray(dataPlaces.places) ? dataPlaces.places : [];
 
-      if (lugares.length === 0) {
-        status.textContent = "La API respondió bien, pero no devolvió lugares en 'places' para esa búsqueda.";
+      if (lugares.length > 0) {
+        status.textContent = `Se encontraron ${lugares.length} lugares en Maps:`;
+        lugares.forEach(lugar => {
+          const nombre = lugar.title || "Sin nombre";
+          const direccion = lugar.address || "Sin dirección";
+          const categoria = lugar.type || (Array.isArray(lugar.types) ? lugar.types[0] : "Lugar");
+          const telefono = lugar.phoneNumber || "";
+          const rating = lugar.rating ? `⭐ ${lugar.rating} (${lugar.ratingCount || 0} opiniones)` : "";
+          const linkWsp = armarWhatsapp(telefono, nombre);
+          const linkMapa = lugar.cid
+            ? `https://www.google.com/maps?cid=${lugar.cid}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nombre + " " + direccion)}`;
+
+          contenedor.innerHTML += `
+            <div class="place-card">
+              <span class="type">${categoria}</span>
+              <div class="name">${nombre}</div>
+              <div class="address">📍 ${direccion}</div>
+              ${rating ? `<div class="rating">${rating}</div>` : ""}
+              <div class="actions">
+                ${linkWsp}
+                <a class="btn-map" href="${linkMapa}" target="_blank">Ver en Mapa</a>
+              </div>
+            </div>
+          `;
+        });
         return;
       }
 
-      status.textContent = `Se encontraron ${lugares.length} lugares:`;
+      // 2. Si /places vino vacío, buscar automáticamente en Google Search (/search)
+      const resSearch = await fetch("https://google.serper.dev/search", {
+        method: "POST",
+        headers: {
+          "X-API-KEY": key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ q: query, gl: "ar", hl: "es" })
+      });
 
-      lugares.forEach(lugar => {
-        const nombre = lugar.title || "Sin nombre";
-        const direccion = lugar.address || "Sin dirección";
-        const categoria = lugar.type || (Array.isArray(lugar.types) ? lugar.types[0] : "Lugar");
-        const telefono = lugar.phoneNumber || "";
-        const rating = lugar.rating ? `⭐ ${lugar.rating} (${lugar.ratingCount || 0} opiniones)` : "";
+      const dataSearch = await resSearch.json();
+      const organicos = Array.isArray(dataSearch.organic) ? dataSearch.organic : [];
 
-        let linkWsp = "";
-        if (telefono) {
-          const limpio = telefono.replace(/\D/g, "");
-          const wspNum = limpio.startsWith("54") ? limpio : "549" + limpio.replace(/^0+/, "");
-          const texto = encodeURIComponent(`Hola, vi "${nombre}" y quería consultar disponibilidad y tarifas.`);
-          linkWsp = `<a class="btn-wsp" href="https://wa.me/${wspNum}?text=${texto}" target="_blank">WhatsApp (${telefono})</a>`;
-        }
+      if (organicos.length === 0) {
+        status.textContent = "No se encontraron resultados para esa búsqueda.";
+        return;
+      }
 
-        const linkMapa = lugar.cid
-          ? `https://www.google.com/maps?cid=${lugar.cid}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nombre + " " + direccion)}`;
+      status.textContent = `Se encontraron ${organicos.length} resultados web:`;
+      organicos.forEach(item => {
+        const nombre = item.title || "Sin nombre";
+        const snippet = item.snippet || "";
+        const link = item.link || "#";
+        const telMatch = snippet.match(/(\+?\d[\d\s-]{7,15}\d)/);
+        const linkWsp = telMatch ? armarWhatsapp(telMatch[1], nombre) : "";
 
         contenedor.innerHTML += `
           <div class="place-card">
-            <span class="type">${categoria}</span>
+            <span class="type">Resultado Web</span>
             <div class="name">${nombre}</div>
-            <div class="address">📍 ${direccion}</div>
-            ${rating ? `<div class="rating">${rating}</div>` : ""}
+            <div class="address">${snippet}</div>
             <div class="actions">
               ${linkWsp}
-              <a class="btn-map" href="${linkMapa}" target="_blank">Ver en Mapa</a>
+              <a class="btn-map" href="${link}" target="_blank">Ver Sitio / Info</a>
             </div>
           </div>
         `;
