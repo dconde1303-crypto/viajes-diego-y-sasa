@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buscador de Lugares - Argentina</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       background: #0f172a;
       color: #f8fafc;
@@ -13,7 +16,7 @@
       margin: 0;
     }
     .container {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .card {
@@ -56,29 +59,29 @@
       background: #0f172a;
       color: #fff;
       font-size: 0.95rem;
-      box-sizing: border-box;
     }
     input:focus, select:focus {
       outline: none;
       border-color: #38bdf8;
     }
-    button {
+    #btn-buscar {
+      display: block;
       background: #3b82f6;
-      color: #fff;
+      color: #ffffff;
       border: none;
-      padding: 12px 18px;
+      padding: 13px 18px;
       border-radius: 6px;
       font-weight: bold;
       font-size: 1rem;
       cursor: pointer;
       width: 100%;
-      margin-top: 4px;
+      margin-top: 6px;
     }
-    button:hover {
+    #btn-buscar:hover {
       background: #2563eb;
     }
     .status {
-      margin-top: 10px;
+      margin-top: 12px;
       font-size: 0.92rem;
       color: #fbbf24;
       font-weight: 600;
@@ -181,7 +184,7 @@
     <div class="grid-2">
       <div class="form-group">
         <label for="provincia">1. Elegí la Provincia</label>
-        <select id="provincia" onchange="cargarLocalidadesDeProvincia()">
+        <select id="provincia">
           <option value="">-- Seleccionar Provincia --</option>
           <option value="Buenos Aires">Buenos Aires</option>
           <option value="Ciudad Autónoma de Buenos Aires">Ciudad Autónoma de Buenos Aires (CABA)</option>
@@ -240,4 +243,91 @@
 
       <div class="form-group">
         <label for="rubro-custom">Texto libre (opcional)</label>
-        <input type="text" id="rubro-
+        <input type="text" id="rubro-custom" placeholder="Ej: parrilla, apart hotel...">
+      </div>
+
+      <div class="form-group">
+        <label for="paginas">Cantidad</label>
+        <select id="paginas">
+          <option value="1">~10 lugares</option>
+          <option value="2" selected>~20 lugares</option>
+          <option value="3">~30 lugares</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="button" id="btn-buscar">Buscar Lugares</button>
+    <div id="status" class="status">Elegí Provincia, Localidad y Rubro, y tocá Buscar Lugares.</div>
+  </div>
+
+  <div id="resultado"></div>
+</div>
+
+<script>
+  const LOCALIDADES_POR_PROVINCIA = {
+    "Buenos Aires": ["General Belgrano", "Luján", "Tandil", "Sierra de la Ventana", "Villa Ventana", "Chascomús", "San Antonio de Areco", "Mar del Plata", "Villa Gesell", "Mar de las Pampas", "Pinamar", "Cariló", "Tigre", "San Pedro", "Lobos", "Navarro", "Monte", "Junín", "Pergamino", "Necochea", "Miramar"],
+    "Ciudad Autónoma de Buenos Aires": ["Palermo", "Recoleta", "Belgrano", "San Telmo", "Puerto Madero", "Microcentro", "Caballito", "Villa Crespo"],
+    "Catamarca": ["San Fernando del Valle de Catamarca", "Fiambalá", "Tinogasta", "Belén", "Santa María", "Antofagasta de la Sierra", "Las Juntas", "El Rodeo"],
+    "Chaco": ["Resistencia", "Presidencia Roque Sáenz Peña", "Charata", "Villa Ángela", "Castelli"],
+    "Chubut": ["Puerto Madryn", "Esquel", "Comodoro Rivadavia", "Trelew", "Rawson", "Lago Puelo", "El Hoyo", "Trevelin", "Sarmiento"],
+    "Córdoba": ["Cruz del Eje", "Villa General Belgrano", "Santa Rosa de Calamuchita", "Villa Carlos Paz", "Mina Clavero", "Nono", "Villa Cura Brochero", "La Cumbrecita", "Capilla del Monte", "La Falda", "Cosquín", "Villa Giardino", "La Cumbre", "Alta Gracia", "San Marcos Sierras", "Miramar de Ansenuza", "Río Cuarto", "Córdoba", "Jesús María", "Villa María"],
+    "Corrientes": ["Corrientes", "Goya", "Paso de los Libres", "Curuzú Cuatiá", "Mercedes", "Bella Vista", "Ituzaingó", "Esquina"],
+    "Entre Ríos": ["Paraná", "Concordia", "Gualeguaychú", "Concepción del Uruguay", "Colón", "Federación", "Victoria", "Gualeguay", "Villa Elisa", "Rosario del Tala"],
+    "Formosa": ["Formosa", "Clorinda", "El Colorado", "Las Lomitas"],
+    "Jujuy": ["San Salvador de Jujuy", "Tilcara", "Purmamarca", "Humahuaca", "Libertador General San Martín", "La Quiaca", "Maimará", "San Pedro"],
+    "La Pampa": ["Santa Rosa", "General Pico", "Toay", "Eduardo Castex", "Realicó", "General Acha", "Ataliva Roca"],
+    "La Rioja": ["La Rioja", "Chilecito", "Villa Unión", "Aimogasta", "Chepes", "Famatina"],
+    "Mendoza": ["Mendoza", "San Rafael", "Potrerillos", "Malargüe", "Uspallata", "Tunuyán", "Tupungato", "Luján de Cuyo", "Chacras de Coria", "San Martín", "General Alvear"],
+    "Misiones": ["Posadas", "Puerto Iguazú", "Oberá", "Eldorado", "El Soberbio", "San Ignacio", "Aristóbulo del Valle", "Puerto Rico"],
+    "Neuquén": ["Neuquén", "San Martín de los Andes", "Villa La Angostura", "Junín de los Andes", "Villa Pehuenia", "Caviahue", "Copahue", "Zapala", "Chos Malal", "Aluminé"],
+    "Río Negro": ["San Carlos de Bariloche", "El Bolsón", "Las Grutas", "Viedma", "General Roca", "Cipolletti", "Dina Huapi", "Playas Doradas"],
+    "Salta": ["Salta", "Cafayate", "Cachi", "San Lorenzo", "Iruya", "Coronel Moldes", "Tartagal", "Orán", "Metán", "Rosario de la Frontera"],
+    "San Juan": ["San Juan", "Calingasta", "Barreal", "Valle Fértil", "San Agustín de Valle Fértil", "Rodeo", "Jáchal", "Pocito"],
+    "San Luis": ["San Luis", "Merlo", "Potrero de los Funes", "El Trapiche", "Carpintería", "Los Molles", "Cortaderas", "Santa Rosa de Conlara", "Juana Koslay", "Villa Mercedes"],
+    "Santa Cruz": ["Río Gallegos", "El Calafate", "El Chaltén", "Puerto Deseado", "Perito Moreno", "Pico Truncado", "Las Heras"],
+    "Santa Fe": ["Rosario", "Santa Fe", "Rafaela", "Venado Tuerto", "Reconquista", "San Lorenzo", "Villa Constitución", "Casilda", "Esperanza"],
+    "Santiago del Estero": ["Santiago del Estero", "Termas de Río Hondo", "La Banda", "Frías", "Añatuya"],
+    "Tierra del Fuego": ["Ushuaia", "Río Grande", "Tolhuin"],
+    "Tucumán": ["San Miguel de Tucumán", "Tafí del Valle", "Yerba Buena", "Concepción", "Monteros", "Aguilares", "San Pedro de Colalao"]
+  };
+
+  function cargarLocalidadesDeProvincia() {
+    const provincia = document.getElementById("provincia").value;
+    const selectLoc = document.getElementById("localidad");
+    const status = document.getElementById("status");
+
+    selectLoc.innerHTML = "";
+
+    if (!provincia) {
+      selectLoc.innerHTML = '<option value="">-- Primero elegí una provincia --</option>';
+      return;
+    }
+
+    const listaLocalidades = [...(LOCALIDADES_POR_PROVINCIA[provincia] || [])];
+    listaLocalidades.sort((a, b) => a.localeCompare(b, "es"));
+
+    const optTodas = document.createElement("option");
+    optTodas.value = "";
+    optTodas.textContent = "-- Toda la provincia (" + provincia + ") --";
+    selectLoc.appendChild(optTodas);
+
+    listaLocalidades.forEach(function (nombreLoc) {
+      const opt = document.createElement("option");
+      opt.value = nombreLoc;
+      opt.textContent = nombreLoc;
+      selectLoc.appendChild(opt);
+    });
+
+    status.textContent = "Se cargaron " + listaLocalidades.length + " localidades en " + provincia + ". Elegí una y tocá Buscar Lugares.";
+  }
+
+  function formatearWhatsapp(telefonoRaw, nombre) {
+    if (!telefonoRaw) return "";
+    let digitos = String(telefonoRaw).replace(/\D/g, "");
+    if (digitos.length < 7) return "";
+
+    if (digitos.startsWith("549")) {
+      // correcto
+    } else if (digitos.startsWith("54")) {
+      const resto = digitos.slice(2).replace(/^0+/, "");
+      digitos = resto.startsWith
